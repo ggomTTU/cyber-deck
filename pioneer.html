@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>CYBER DECK 2026</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00f0ff">
+<style>
+  :root {
+    --neon-green: #39ff14;
+    --accent: #00f0ff;
+    --font-main: 'Segoe UI', Arial, sans-serif;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    margin:0; min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(circle at 50% 20%, #101828, #000);
+    font-family: var(--font-main);
+    overflow:hidden; padding:10px;
+  }
+  .deck-wrap { display:flex; align-items:center; max-width:100%; }
+  .deck {
+    width: 360px; max-width: 82vw;
+    background: linear-gradient(180deg, #1a1f2a 0%, #0d1117 50%, #070a0f 100%);
+    border-radius: 14px; padding: 12px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.08),
+      0 0 0 1px #000;
+    position: relative; border: 1px solid #000;
+    display: flex; flex-direction: column; gap: 8px;
+    transition: box-shadow 0.3s;
+    font-family: var(--font-main);
+  }
+  .deck.on {
+    box-shadow: 0 18px 50px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.08),
+      0 0 0 1px #000, 0 0 30px var(--accent);
+  }
+  .top-row { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; }
+  .brand {
+    font-size: 12px; font-weight: 900; letter-spacing: 4px; color: #6a7a8a;
+    font-family: var(--font-main); transition: color 0.3s, text-shadow 0.3s; text-shadow: none;
+  }
+  .brand span { color: #6a7a8a; transition: color 0.3s; }
+  .deck.on .brand { color: #d0d8e8; text-shadow: 0 0 8px var(--accent); }
+  .deck.on .brand span { color: var(--accent); }
+  .model { font-size: 7px; color: #6a7a8a; letter-spacing: 2px; font-family: var(--font-main); }
+
+  .screen-wrap {
+    background: #000; border-radius: 10px; padding: 3px;
+    box-shadow: inset 0 0 20px rgba(0,240,255,0.12), 0 0 0 1px #1a2332;
+    position: relative; transition: box-shadow 0.3s;
+  }
+  .deck.on .screen-wrap {
+    box-shadow: inset 0 0 20px var(--accent), 0 0 0 1px #1a2332, 0 0 20px var(--accent);
+  }
+  #screenCanvas { display: block; width: 100%; height: 110px; border-radius: 8px; transition: opacity 0.3s; }
+  .screen-wrap.off #screenCanvas { opacity: 0.06; }
+
+  .clock-inner {
+    position: absolute; top: 8px; right: 8px;
+    font-family: var(--font-main); font-size: 10px; font-weight: bold;
+    color: var(--accent); letter-spacing: 1px;
+    text-shadow: 0 0 6px var(--accent);
+    background: rgba(0,0,0,0.55); padding: 2px 6px; border-radius: 4px;
+    z-index: 3; opacity: 0; transition: opacity 0.3s, color 0.3s, text-shadow 0.3s; pointer-events: none;
+  }
+  .deck.on .clock-inner { opacity: 1; }
+  .clock-inner .city { font-size: 6px; color: #6a7a8a; letter-spacing: 1px; margin-right: 4px; }
+
+  .hello-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-main); font-size: 30px; font-weight: bold; letter-spacing: 8px;
+    color: var(--accent); text-shadow: 0 0 14px var(--accent), 0 0 30px var(--accent);
+    opacity: 0; pointer-events: none; transition: opacity 0.4s, color 0.3s, text-shadow 0.3s;
+    background: rgba(0,0,0,0.5); border-radius: 8px; z-index: 4;
+  }
+  .hello-overlay.show { opacity: 1; }
+
+  .info-row {
+    display: flex; justify-content: space-between; font-size: 7px; color: #6a7a8a;
+    letter-spacing: 1px; padding: 0 4px; font-family: var(--font-main);
+    transition: color 0.3s, text-shadow 0.3s; text-shadow: none;
+  }
+  .deck.on .info-row { color: var(--accent); text-shadow: 0 0 4px var(--accent); }
+
+  .btn-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .btn {
+    height: 34px; background: linear-gradient(180deg, #2a3340 0%, #1a2028 50%, #0d1117 100%);
+    border: 1px solid #000; border-radius: 6px; color: #8a9aaa; font-family: var(--font-main);
+    font-size: 8px; font-weight: bold; letter-spacing: 1px; cursor: pointer;
+    box-shadow: 0 2px 0 #000, inset 0 1px 0 rgba(255,255,255,0.08);
+    transition: all 0.12s, color 0.3s, text-shadow 0.3s, box-shadow 0.3s;
+    position: relative; text-shadow: 0 1px 1px #000;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 0 0 #000, inset 0 2px 5px rgba(0,0,0,0.9); }
+  .deck.on .btn:not(.power) {
+    color: var(--accent); text-shadow: 0 0 5px var(--accent);
+    box-shadow: 0 2px 0 #000, inset 0 1px 0 rgba(255,255,255,0.08), 0 0 8px var(--accent);
+  }
+  .btn.play { color: var(--neon-green); }
+  .deck.on .btn.play { color: #aaffaa; text-shadow: 0 0 6px rgba(57,255,20,0.8); }
+  .btn.play.active {
+    background: linear-gradient(180deg, #1a4a1a, #0d2a0d); color: #aaffaa;
+    box-shadow: 0 0 12px rgba(57,255,20,0.4), inset 0 0 8px rgba(57,255,20,0.2);
+  }
+  .btn.radio { color: #ff88cc; }
+  .deck.on .btn.radio { color: #ff88cc; text-shadow: 0 0 6px rgba(255,0,170,0.8); }
+  .btn.radio.active {
+    background: linear-gradient(180deg, #4a1a3a, #2a0d1f); color: #ff88cc;
+    box-shadow: 0 0 12px rgba(255,0,170,0.4);
+  }
+  .btn.power { color: #ff5555; }
+  .btn.power.on {
+    background: linear-gradient(180deg, #4a1a1a, #2a0a0a); color: #ffaa88;
+    text-shadow: 0 0 8px rgba(255,80,60,0.9); box-shadow: 0 0 10px rgba(255,60,40,0.35);
+  }
+  .btn.color { color: #ffdd00; }
+  .deck.on .btn.color { color: var(--accent); text-shadow: 0 0 6px var(--accent); }
+  .btn.style { color: #ffdd00; }
+  .deck.on .btn.style { color: var(--accent); text-shadow: 0 0 6px var(--accent); }
+
+  .side-knob-wrap {
+    width: 56px; flex-shrink: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 5px; padding: 4px 0;
+    position: relative;
+  }
+  .side-knob {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #8a9aaa, #3a4a5a 55%, #111 100%);
+    border: 2px solid #000;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.9), inset 0 2px 3px rgba(255,255,255,0.2), inset 0 -2px 4px rgba(0,0,0,0.8);
+    position: relative; cursor: pointer; transition: transform 0.1s;
+    touch-action: none;
+    z-index: 2;
+  }
+  .side-knob:active { transform: scale(0.95); }
+  .side-knob::after {
+    content: ''; position: absolute; top: 4px; left: 50%; width: 3px; height: 13px;
+    background: #000; transform: translateX(-50%); border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,0.1);
+  }
+  .deck.on .side-knob::after {
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+  }
+
+  .knob-ring {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 48px; height: 48px;
+    margin-left: -24px; margin-top: -24px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s, border-width 0.15s, border-color 0.3s;
+    z-index: 1;
+  }
+
+  .side-knob-label { font-size: 5px; color: #6a7a8a; letter-spacing: 2px; position: relative; z-index: 2; font-family: var(--font-main); }
+  .deck.on .side-knob-label { color: var(--accent); text-shadow: 0 0 5px var(--accent); }
+  .side-knob-value {
+    font-size: 9px; color: #6a7a8a;
+    font-family: var(--font-main);
+    position: relative; z-index: 2;
+    transition: color 0.3s, text-shadow 0.3s;
+  }
+  .deck.on .side-knob-value { color: var(--accent); text-shadow: 0 0 5px var(--accent); }
+
+  .ind-row { display: flex; justify-content: space-between; gap: 6px; padding: 0 4px; }
+  .ind { display: flex; align-items: center; gap: 3px; font-size: 5px; color: #556; letter-spacing: 1px; font-family: var(--font-main); }
+  .ind-dot { width: 5px; height: 5px; border-radius: 50%; background: #1a0000; box-shadow: inset 0 0 2px #000; }
+  .ind-dot.on { background: var(--accent); box-shadow: 0 0 6px var(--accent), inset 0 0 2px rgba(255,255,255,0.5); }
+  .file-btn {
+    flex: 1; height: 26px; line-height: 26px; text-align: center;
+    background: linear-gradient(180deg, #1a2028, #0d1117); border: 1px dashed #2a3a4a; border-radius: 6px;
+    color: #6a7a8a; font-size: 7px; letter-spacing: 1px; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px;
+    transition: color 0.25s, border-color 0.25s, box-shadow 0.25s;
+    font-family: var(--font-main);
+  }
+  .deck.on .file-btn { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .file-btn:hover { color: var(--accent); border-color: var(--accent); }
+  #fileInput { display: none; }
+  .footer { text-align: center; font-size: 5px; color: #334; letter-spacing: 2px; margin-top: 2px; font-family: var(--font-main); }
+</style>
+</head>
+<body>
+
+<div class="deck-wrap">
+  <div class="deck" id="deck">
+    <div class="top-row">
+      <div>
+        <div class="brand">CYBER<span>DECK</span></div>
+        <div class="model">CD-2026 · STEREO</div>
+      </div>
+      <div class="model">EQ LIVE</div>
+    </div>
+
+    <div class="screen-wrap off" id="screenWrap">
+      <canvas id="screenCanvas"></canvas>
+      <div class="clock-inner" id="clockInner">
+        <span class="city">CHITA</span><span id="clockTime">--:--</span>
+      </div>
+      <div class="hello-overlay" id="helloOverlay">HELLO</div>
+    </div>
+
+    <div class="info-row">
+      <span id="sourceDisplay">POWER OFF</span>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn power" id="powerBtn">POWER</button>
+      <button class="btn radio" id="fmBtn">FM</button>
+      <button class="btn" id="prevBtn">⏮</button>
+      <button class="btn play" id="playBtn">▶</button>
+      <button class="btn" id="nextBtn">⏭</button>
+    </div>
+
+    <div class="btn-row" style="grid-template-columns: repeat(4, 1fr);">
+      <button class="btn" id="ejectBtn">⏏</button>
+      <label class="file-btn" for="fileInput">📂 MP3</label>
+      <input type="file" id="fileInput" accept="audio/*" multiple>
+      <button class="btn color" id="colorBtn">ЦВЕТ</button>
+      <button class="btn style" id="styleBtn">STYLE</button>
+    </div>
+
+    <div class="ind-row">
+      <div class="ind"><div class="ind-dot" id="stereoDot"></div>STEREO</div>
+      <div class="ind"><div class="ind-dot" id="eqDot"></div>EQ</div>
+      <div class="ind"><div class="ind-dot" id="radioDot"></div>RADIO</div>
+      <div class="ind"><div class="ind-dot" id="powerDot"></div>PWR</div>
+    </div>
+
+    <div class="footer">DOLBY NR · AUTO REVERSE · 2-CHANNEL</div>
+  </div>
+
+  <div class="side-knob-wrap">
+    <div class="knob-ring" id="bassRing"></div>
+    <div class="side-knob-label">BASS</div>
+    <div class="side-knob" id="bassKnob"></div>
+    <div class="side-knob-value" id="bassValue">50</div>
+  </div>
+
+  <div class="side-knob-wrap">
+    <div class="knob-ring" id="knobRing"></div>
+    <div class="side-knob-label">VOL</div>
+    <div class="side-knob" id="knob"></div>
+    <div class="side-knob-value" id="volValue">70</div>
+  </div>
+</div>
+
+<audio id="audio" crossorigin="anonymous"></audio>
+
+<script>
+  var audio = document.getElementById('audio');
+  var playBtn = document.getElementById('playBtn');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var ejectBtn = document.getElementById('ejectBtn');
+  var colorBtn = document.getElementById('colorBtn');
+  var styleBtn = document.getElementById('styleBtn');
+  var fmBtn = document.getElementById('fmBtn');
+  var powerBtn = document.getElementById('powerBtn');
+  var fileInput = document.getElementById('fileInput');
+  var sourceDisplay = document.getElementById('sourceDisplay');
+  var powerDot = document.getElementById('powerDot');
+  var stereoDot = document.getElementById('stereoDot');
+  var eqDot = document.getElementById('eqDot');
+  var radioDot = document.getElementById('radioDot');
+  var knob = document.getElementById('knob');
+  var volValue = document.getElementById('volValue');
+  var screenWrap = document.getElementById('screenWrap');
+  var helloOverlay = document.getElementById('helloOverlay');
+  var deck = document.getElementById('deck');
+  var knobRing = document.getElementById('knobRing');
+  var clockTime = document.getElementById('clockTime');
+
+  var bassKnob = document.getElementById('bassKnob');
+  var bassValue = document.getElementById('bassValue');
+  var bassRing = document.getElementById('bassRing');
+  var bassLevel = 50;
+
+  function updateClock() {
+    var now = new Date();
+    var utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    var chita = new Date(utc + 9 * 3600000);
+    var h = chita.getHours();
+    var m = chita.getMinutes();
+    clockTime.textContent =
+      String(h).padStart(2, '0') + ':' +
+      String(m).padStart(2, '0');
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  var isOn = false;
+  var isPlaying = false;
+  var volumeLevel = 70;
+  var source = 'none';
+  var showScreen = false;
+  var screenStartTime = 0;
+
+  var playlist = [];
+  var currentTrack = -1;
+
+  var trackCurrentTime = 0;
+  var trackDuration = 0;
+
+  var accentColors = ['#00f0ff', '#ff00aa', '#39ff14', '#ffdd00'];
+  var accentIndex = 0;
+
+  function applyAccent() {
+    document.documentElement.style.setProperty('--accent', accentColors[accentIndex]);
+  }
+
+  colorBtn.addEventListener('click', function() {
+    if (!isOn) return;
+    accentIndex = (accentIndex + 1) % accentColors.length;
+    applyAccent();
+  });
+
+  var eqStyles = ['bars', 'wave', 'circle', 'dots', 'mirror', 'spectrum', 'vu'];
+  var eqStyleIndex = 0;
+
+  var fonts = [
+    "'Segoe UI', Arial, sans-serif",
+    "'Arial Black', Arial, sans-serif",
+    "Georgia, serif",
+    "Impact, sans-serif"
+  ];
+  var fontIndex = 0;
+
+  function applyFont() {
+    document.documentElement.style.setProperty('--font-main', fonts[fontIndex]);
+  }
+
+  var stylePressTimer = null;
+  var styleLongPressed = false;
+
+  function startStylePress(e) {
+    if (!isOn) return;
+    styleLongPressed = false;
+    stylePressTimer = setTimeout(function() {
+      styleLongPressed = true;
+      fontIndex = (fontIndex + 1) % fonts.length;
+      applyFont();
+    }, 2000);
+  }
+
+  function endStylePress(e) {
+    if (stylePressTimer) {
+      clearTimeout(stylePressTimer);
+      stylePressTimer = null;
+    }
+    if (!styleLongPressed && isOn) {
+      eqStyleIndex = (eqStyleIndex + 1) % eqStyles.length;
+    }
+  }
+
+  styleBtn.addEventListener('mousedown', startStylePress);
+  styleBtn.addEventListener('mouseup', endStylePress);
+  styleBtn.addEventListener('mouseleave', endStylePress);
+  styleBtn.addEventListener('touchstart', function(e) { e.preventDefault(); startStylePress(e); }, { passive: false });
+  styleBtn.addEventListener('touchend', function(e) { e.preventDefault(); endStylePress(e); }, { passive: false });
+  styleBtn.addEventListener('touchcancel', function(e) { e.preventDefault(); endStylePress(e); }, { passive: false });
+
+  var radioStations = [
+    { name: 'RECORD',        url: 'https://radio-record.hostingradio.ru/record128.mp3' },
+    { name: 'EUROPA PLUS',   url: 'https://ep128.hostingradio.ru:8030/ep128' },
+    { name: 'DFM',           url: 'https://dfm.hostingradio.ru/dfm128.mp3' },
+    { name: 'RUSSKOE RADIO', url: 'https://rusradio.hostingradio.ru/rusradio96.aacp' },
+    { name: 'RETRO FM',      url: 'https://retro.hostingradio.ru/retro128.mp3' },
+    { name: 'MAXIMUM',       url: 'https://maximum.hostingradio.ru/maximum128.mp3' },
+    { name: 'NASHE RADIO',   url: 'https://nashe1.hostingradio.ru/nashe-128.mp3' },
+    { name: 'HIT FM',        url: 'https://hitfm.hostingradio.ru/hitfm128.mp3' },
+    { name: 'ROCK FM',       url: 'https://rockfm.hostingradio.ru/rockfm128.mp3' },
+    { name: 'MONTE CARLO',   url: 'https://montecarlo.hostingradio.ru/montecarlo128.mp3' }
+  ];
+  var stationIndex = 0;
+
+  function fmtTime(sec) {
+    sec = Math.floor(sec || 0);
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function updateKnobRing() {
+    if (!isOn) {
+      knobRing.style.opacity = '0';
+      knobRing.style.borderWidth = '2px';
+      return;
+    }
+    var glow = volumeLevel / 100;
+    knobRing.style.opacity = (0.15 + glow * 0.85).toString();
+    knobRing.style.borderWidth = (2 + glow * 3) + 'px';
+  }
+
+  function updateBassRing() {
+    if (!isOn) {
+      bassRing.style.opacity = '0';
+      bassRing.style.borderWidth = '2px';
+      return;
+    }
+    var glow = bassLevel / 100;
+    bassRing.style.opacity = (0.15 + glow * 0.85).toString();
+    bassRing.style.borderWidth = (2 + glow * 3) + 'px';
+  }
+
+  function fullPowerOff() {
+    isOn = false;
+    showScreen = false;
+    isPlaying = false;
+
+    deck.classList.remove('on');
+    screenWrap.classList.add('off');
+
+    powerBtn.classList.remove('on');
+    playBtn.classList.remove('active');
+    fmBtn.classList.remove('active');
+
+    powerDot.classList.remove('on');
+    stereoDot.classList.remove('on');
+    eqDot.classList.remove('on');
+    radioDot.classList.remove('on');
+
+    knobRing.style.opacity = '0';
+    knobRing.style.borderWidth = '2px';
+    bassRing.style.opacity = '0';
+    bassRing.style.borderWidth = '2px';
+
+    sourceDisplay.textContent = 'POWER OFF';
+  }
+
+  powerBtn.addEventListener('click', function() {
+    if (!isOn) {
+      isOn = true;
+      deck.classList.add('on');
+      screenWrap.classList.remove('off');
+      powerBtn.classList.add('on');
+      powerDot.classList.add('on');
+      sourceDisplay.textContent = 'HELLO';
+      helloOverlay.classList.add('show');
+      updateKnobRing();
+      updateBassRing();
+
+      setTimeout(function() {
+        helloOverlay.classList.remove('show');
+        if (isOn) sourceDisplay.textContent = 'NO SOURCE';
+      }, 1600);
+
+      setTimeout(function() {
+        if (isOn) {
+          showScreen = true;
+          screenStartTime = t;
+        }
+      }, 1600 + 3000);
+    } else {
+      audio.pause();
+      fullPowerOff();
+    }
+  });
+
+  var knobDragging = false;
+  var lastAngle = 0;
+
+  function getAngle(e, el) {
+    var rect = el.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2;
+    var cy = rect.top + rect.height / 2;
+    var x = (e.touches ? e.touches[0].clientX : e.clientX) - cx;
+    var y = (e.touches ? e.touches[0].clientY : e.clientY) - cy;
+    return Math.atan2(y, x) * 180 / Math.PI;
+  }
+
+  function applyVolume() {
+    audio.volume = volumeLevel / 100;
+    volValue.textContent = volumeLevel;
+    var deg = -135 + (volumeLevel / 100) * 270;
+    knob.style.transform = 'rotate(' + deg + 'deg)';
+    updateKnobRing();
+  }
+
+  function startDrag(e) {
+    if (!isOn) return;
+    e.preventDefault();
+    knobDragging = true;
+    lastAngle = getAngle(e, knob);
+  }
+
+  function moveDrag(e) {
+    if (!knobDragging) return;
+    e.preventDefault();
+    var a = getAngle(e, knob);
+    var diff = a - lastAngle;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+    volumeLevel = Math.max(0, Math.min(100, volumeLevel + diff * 0.5));
+    volumeLevel = Math.round(volumeLevel);
+    applyVolume();
+    lastAngle = a;
+  }
+
+  function endDrag() { knobDragging = false; }
+
+  knob.addEventListener('mousedown', startDrag);
+  document.addEventListener('mousemove', moveDrag);
+  document.addEventListener('mouseup', endDrag);
+  knob.addEventListener('touchstart', startDrag, { passive: false });
+  document.addEventListener('touchmove', moveDrag, { passive: false });
+  document.addEventListener('touchend', endDrag);
+  applyVolume();
+
+  var bassDragging = false;
+  var bassLastAngle = 0;
+
+  function applyBass() {
+    bassValue.textContent = bassLevel;
+    var deg = -135 + (bassLevel / 100) * 270;
+    bassKnob.style.transform = 'rotate(' + deg + 'deg)';
+    updateBassRing();
+    if (bassFilter) {
+      bassFilter.gain.value = (bassLevel - 50) / 50 * 15;
+    }
+  }
+
+  function startBassDrag(e) {
+    if (!isOn) return;
+    e.preventDefault();
+    bassDragging = true;
+    bassLastAngle = getAngle(e, bassKnob);
+  }
+
+  function moveBassDrag(e) {
+    if (!bassDragging) return;
+    e.preventDefault();
+    var a = getAngle(e, bassKnob);
+    var diff = a - bassLastAngle;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+    bassLevel = Math.max(0, Math.min(100, bassLevel + diff * 0.5));
+    bassLevel = Math.round(bassLevel);
+    applyBass();
+    bassLastAngle = a;
+  }
+
+  function endBassDrag() { bassDragging = false; }
+
+  bassKnob.addEventListener('mousedown', startBassDrag);
+  document.addEventListener('mousemove', moveBassDrag);
+  document.addEventListener('mouseup', endBassDrag);
+  bassKnob.addEventListener('touchstart', startBassDrag, { passive: false });
+  document.addEventListener('touchmove', moveBassDrag, { passive: false });
+  document.addEventListener('touchend', endBassDrag);
+  applyBass();
+
+  fileInput.addEventListener('change', function(e) {
+    if (!isOn) return;
+    var files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    for (var i = 0; i < files.length; i++) {
+      var file = files[i];
+      var url = URL.createObjectURL(file);
+      var name = file.name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 24);
+      playlist.push({ name: name, url: url });
+    }
+
+    if (currentTrack === -1) {
+      currentTrack = 0;
+      playTrack(currentTrack);
+    }
+
+    source = 'mp3';
+    fileInput.value = '';
+  });
+
+  function playTrack(idx) {
+    if (playlist.length === 0) return;
+    currentTrack = (idx + playlist.length) % playlist.length;
+    var track = playlist[currentTrack];
+    audio.src = track.url;
+    source = 'mp3';
+    sourceDisplay.textContent = track.name;
+    trackCurrentTime = 0;
+    trackDuration = 0;
+    audio.load();
+    audio.play().then(function() {
+      isPlaying = true;
+      playBtn.textContent = '⏸';
+      playBtn.classList.add('active');
+      powerDot.classList.add('on');
+      stereoDot.classList.add('on');
+      eqDot.classList.add('on');
+      radioDot.classList.remove('on');
+      fmBtn.classList.remove('active');
+    }).catch(function() {});
+  }
+
+  function playStation(idx) {
+    stationIndex = (idx + radioStations.length) % radioStations.length;
+    var st = radioStations[stationIndex];
+    audio.src = st.url;
+    source = 'radio';
+    sourceDisplay.textContent = st.name;
+    trackCurrentTime = 0;
+    trackDuration = 0;
+    audio.load();
+    audio.play().then(function() {
+      isPlaying = true;
+      playBtn.textContent = '⏸';
+      playBtn.classList.add('active');
+      fmBtn.classList.add('active');
+      powerDot.classList.add('on');
+      stereoDot.classList.add('on');
+      eqDot.classList.add('on');
+      radioDot.classList.add('on');
+    }).catch(function() {
+      sourceDisplay.textContent = st.name + ' · NO SIGNAL';
+    });
+  }
+
+  fmBtn.addEventListener('click', function() {
+    if (!isOn) return;
+    if (source === 'radio' && !audio.paused) {
+      audio.pause();
+      source = 'none';
+      isPlaying = false;
+      playBtn.textContent = '▶';
+      playBtn.classList.remove('active');
+      fmBtn.classList.remove('active');
+      radioDot.classList.remove('on');
+      powerDot.classList.remove('on');
+      stereoDot.classList.remove('on');
+      eqDot.classList.remove('on');
+      sourceDisplay.textContent = 'NO SOURCE';
+      return;
+    }
+    playStation(stationIndex);
+  });
+
+  playBtn.addEventListener('click', function() {
+    if (!isOn || !audio.src) return;
+    if (audio.paused) {
+      audio.play();
+      isPlaying = true;
+      playBtn.textContent = '⏸';
+      playBtn.classList.add('active');
+      powerDot.classList.add('on');
+      stereoDot.classList.add('on');
+      eqDot.classList.add('on');
+    } else {
+      audio.pause();
+      isPlaying = false;
+      playBtn.textContent = '▶';
+      playBtn.classList.remove('active');
+      powerDot.classList.remove('on');
+      stereoDot.classList.remove('on');
+      eqDot.classList.remove('on');
+    }
+  });
+
+  prevBtn.addEventListener('click', function() {
+    if (!isOn) return;
+    if (source === 'radio') {
+      playStation(stationIndex - 1);
+    } else if (source === 'mp3' && playlist.length > 0) {
+      if (audio.currentTime > 3) audio.currentTime = 0;
+      else playTrack(currentTrack - 1);
+    } else {
+      audio.currentTime = 0;
+    }
+  });
+
+  nextBtn.addEventListener('click', function() {
+    if (!isOn) return;
+    if (source === 'radio') {
+      playStation(stationIndex + 1);
+    } else if (source === 'mp3' && playlist.length > 0) {
+      playTrack(currentTrack + 1);
+    } else if (audio.duration) {
+      audio.currentTime = Math.min(audio.currentTime + 10, audio.duration);
+    }
+  });
+
+  ejectBtn.addEventListener('click', function() {
+    if (!isOn) return;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    source = 'none';
+    isPlaying = false;
+    playlist = [];
+    currentTrack = -1;
+    trackCurrentTime = 0;
+    trackDuration = 0;
+    playBtn.textContent = '▶';
+    playBtn.classList.remove('active');
+    fmBtn.classList.remove('active');
+    powerDot.classList.remove('on');
+    stereoDot.classList.remove('on');
+    eqDot.classList.remove('on');
+    radioDot.classList.remove('on');
+    sourceDisplay.textContent = 'NO SOURCE';
+    fileInput.value = '';
+  });
+
+  audio.addEventListener('timeupdate', function() {
+    trackCurrentTime = audio.currentTime || 0;
+  });
+
+  audio.addEventListener('loadedmetadata', function() {
+    trackDuration = audio.duration || 0;
+  });
+
+  audio.addEventListener('ended', function() {
+    if (source === 'mp3' && playlist.length > 0) {
+      if (currentTrack < playlist.length - 1) {
+        playTrack(currentTrack + 1);
+      } else {
+        isPlaying = false;
+        playBtn.textContent = '▶';
+        playBtn.classList.remove('active');
+        powerDot.classList.remove('on');
+        stereoDot.classList.remove('on');
+        eqDot.classList.remove('on');
+      }
+    } else {
+      isPlaying = false;
+      playBtn.textContent = '▶';
+      playBtn.classList.remove('active');
+      powerDot.classList.remove('on');
+      stereoDot.classList.remove('on');
+      eqDot.classList.remove('on');
+    }
+  });
+
+  var canvas = document.getElementById('screenCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, dpr = window.devicePixelRatio || 1;
+
+  function resizeCanvas() {
+    var rect = canvas.getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  var t = 0;
+  var bars = 28;
+  var barPhases = [];
+  var barSpeeds = [];
+  var barValues = [];
+  var barTargets = [];
+  for (var i = 0; i < bars; i++) {
+    barPhases.push(Math.random() * Math.PI * 2);
+    barSpeeds.push(1 + Math.random() * 2);
+    barValues.push(0);
+    barTargets.push(0);
+  }
+
+  var arrowL = 0;
+  var arrowR = 0;
+
+  var audioCtx = null;
+  var analyser = null;
+  var dataArray = null;
+  var bassFilter = null;
+  var useRealAnalyser = false;
+  var analyserReady = false;
+
+  function initAnalyser() {
+    if (audioCtx || analyserReady) return;
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var sourceNode = audioCtx.createMediaElementSource(audio);
+
+      bassFilter = audioCtx.createBiquadFilter();
+      bassFilter.type = 'lowshelf';
+      bassFilter.frequency.value = 200;
+      bassFilter.gain.value = (bassLevel - 50) / 50 * 15;
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.85;
+      dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      sourceNode.connect(bassFilter);
+      bassFilter.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      useRealAnalyser = true;
+      analyserReady = true;
+    } catch (e) {
+      useRealAnalyser = false;
+    }
+  }
+
+  function ensureAudioContext() {
+    if (!audioCtx) initAnalyser();
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  audio.addEventListener('play', function() { ensureAudioContext(); });
+  playBtn.addEventListener('click', function() { ensureAudioContext(); });
+
+  function updateValues() {
+    var targetValues = [];
+
+    if (useRealAnalyser && analyser && isPlaying) {
+      analyser.getByteFrequencyData(dataArray);
+      for (var i = 0; i < bars; i++) {
+        var idx = Math.floor(i / bars * dataArray.length);
+        var val = dataArray[idx] / 255;
+        targetValues.push(val * H * 0.65 + 3);
+      }
+    } else {
+      var active = isPlaying ? 1 : 0.15;
+      for (var i2 = 0; i2 < bars; i2++) {
+        var ph = barPhases[i2];
+        var sp = barSpeeds[i2];
+        var val2 = (Math.sin(t * sp * 2 + ph) * 0.5 + 0.5);
+        targetValues.push(val2 * H * 0.55 * active + 3);
+      }
+    }
+
+    var maxStep = 2.5;
+    for (var i3 = 0; i3 < bars; i3++) {
+      var target = targetValues[i3];
+      var current = barValues[i3];
+      var diff = target - current;
+      if (diff > maxStep) diff = maxStep;
+      if (diff < -maxStep) diff = -maxStep;
+      barValues[i3] = current + diff * 0.25;
+      barTargets[i3] = target;
+    }
+
+    var sumL = 0, sumR = 0;
+    for (var j = 0; j < bars; j++) {
+      if (j < bars / 2) sumL += barValues[j];
+      else sumR += barValues[j];
+    }
+    var maxH = H * 0.65;
+    var targetL = Math.min(1, (sumL / (bars / 2)) / maxH);
+    var targetR = Math.min(1, (sumR / (bars / 2)) / maxH);
+    arrowL += (targetL - arrowL) * 0.12;
+    arrowR += (targetR - arrowR) * 0.12;
+  }
+
+  function drawBars(accent) {
+    var barW = W / bars;
+    for (var i = 0; i < bars; i++) {
+      var h = barValues[i];
+      var x = i * barW + 1;
+      var barGrad = ctx.createLinearGradient(0, H, 0, H - h);
+      barGrad.addColorStop(0, 'rgba(0,240,255,0.1)');
+      barGrad.addColorStop(0.5, accent);
+      barGrad.addColorStop(1, 'rgba(255,0,170,0.8)');
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = barGrad;
+      ctx.fillRect(x, H - h, barW - 2, h);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillRect(x, H - h, barW - 2, 2);
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  function drawWave(accent) {
+    ctx.beginPath();
+    for (var i = 0; i < bars; i++) {
+      var x = (i / (bars - 1)) * W;
+      var h = barValues[i];
+      var y = H - h;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 10;
+    ctx.stroke();
+
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    var waveGrad = ctx.createLinearGradient(0, 0, 0, H);
+    waveGrad.addColorStop(0, accent);
+    waveGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = waveGrad;
+    ctx.globalAlpha = 0.25;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+  }
+
+  function drawCircle(accent) {
+    var cx = W / 2;
+    var cy = H / 2;
+    var maxR = Math.min(W, H) * 0.42;
+    var count = 40;
+
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 8;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+
+    for (var i = 0; i < count; i++) {
+      var angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+      var idx = Math.floor(i / count * bars);
+      var val = barValues[idx] / (H * 0.65);
+      if (val < 0.05) val = 0.05;
+      var r = maxR * 0.5 + val * maxR * 0.5;
+
+      var x1 = cx + Math.cos(angle) * (maxR * 0.4);
+      var y1 = cy + Math.sin(angle) * (maxR * 0.4);
+      var x2 = cx + Math.cos(angle) * r;
+      var y2 = cy + Math.sin(angle) * r;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxR * 0.4, 0, Math.PI * 2);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+  }
+
+  function drawDots(accent) {
+    var barW = W / bars;
+    for (var i = 0; i < bars; i++) {
+      var h = barValues[i];
+      var x = i * barW + barW / 2;
+      var dots = Math.floor(h / 6);
+      for (var d = 0; d < dots; d++) {
+        var y = H - (d * 6 + 3);
+        var r = 2.5;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        var alpha = 0.4 + (d / dots) * 0.6;
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 6;
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+  }
+
+  function drawMirror(accent) {
+    var barW = W / bars;
+    var midY = H / 2;
+    for (var i = 0; i < bars; i++) {
+      var h = barValues[i] * 0.5;
+      var x = i * barW + 1;
+      var barGrad = ctx.createLinearGradient(0, midY - h, 0, midY + h);
+      barGrad.addColorStop(0, accent);
+      barGrad.addColorStop(0.5, 'rgba(255,255,255,0.3)');
+      barGrad.addColorStop(1, accent);
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 6;
+      ctx.fillStyle = barGrad;
+      ctx.fillRect(x, midY - h, barW - 2, h * 2);
+      ctx.shadowBlur = 0;
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, midY);
+    ctx.lineTo(W, midY);
+    ctx.stroke();
+  }
+
+  function drawSpectrum(accent) {
+    var barW = W / bars;
+    for (var i = 0; i < bars; i++) {
+      var h = barValues[i];
+      var x = i * barW + 1;
+      var w = barW - 2;
+      var r = Math.min(w / 2, h / 2);
+
+      var barGrad = ctx.createLinearGradient(0, H, 0, H - h);
+      barGrad.addColorStop(0, 'rgba(0,240,255,0.1)');
+      barGrad.addColorStop(0.5, accent);
+      barGrad.addColorStop(1, 'rgba(255,0,170,0.8)');
+
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = barGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(x, H);
+      ctx.lineTo(x, H - h + r);
+      ctx.quadraticCurveTo(x, H - h, x + r, H - h);
+      ctx.lineTo(x + w - r, H - h);
+      ctx.quadraticCurveTo(x + w, H - h, x + w, H - h + r);
+      ctx.lineTo(x + w, H);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  function drawVU(accent) {
+    var gap = 6;
+    var halfW = (W - gap) / 2;
+    var shScale = Math.min(halfW - 14, H * 0.44);
+    var maxAngle = 0.55;
+
+    var cxL = halfW / 2;
+    var cyL = H - 12;
+    drawVUScale(cxL, cyL, shScale, maxAngle, arrowL, accent, 'L');
+
+    var cxR = halfW + gap + halfW / 2;
+    var cyR = H - 12;
+    drawVUScale(cxR, cyR, shScale, maxAngle, arrowR, '#ff4444', 'R');
+  }
+
+  function drawVUScale(cx, cy, radius, maxAngle, value, arrowColor, label) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, Math.PI + (Math.PI - maxAngle * 2) / 2, Math.PI * 2 - (Math.PI - maxAngle * 2) / 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    var marks = 11;
+    for (var m = 0; m <= marks; m++) {
+      var frac = m / marks;
+      var ang = Math.PI + (Math.PI - maxAngle * 2) / 2 + frac * (Math.PI - (Math.PI - maxAngle * 2));
+      var x1 = cx + Math.cos(ang) * (radius - 5);
+      var y1 = cy + Math.sin(ang) * (radius - 5);
+      var x2 = cx + Math.cos(ang) * radius;
+      var y2 = cy + Math.sin(ang) * radius;
+
+      var isRed = frac > 0.8;
+      ctx.strokeStyle = isRed ? '#ff4444' : 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = isRed ? 1.8 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    ctx.font = '6px "Courier New", monospace';
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var labels = ['-20', '-10', '0', '+3'];
+    for (var l = 0; l < labels.length; l++) {
+      var fracL = l / (labels.length - 1);
+      var angL = Math.PI + (Math.PI - maxAngle * 2) / 2 + fracL * (Math.PI - (Math.PI - maxAngle * 2));
+      var lx = cx + Math.cos(angL) * (radius + 7);
+      var ly = cy + Math.sin(angL) * (radius + 7);
+      if (lx > 2 && lx < W - 2 && ly > 2 && ly < H - 2) {
+        ctx.fillText(labels[l], lx, ly);
+      }
+    }
+
+    var angA = Math.PI + (Math.PI - maxAngle * 2) / 2 + value * (Math.PI - (Math.PI - maxAngle * 2));
+    ctx.strokeStyle = arrowColor;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = arrowColor;
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(angA) * (radius - 3), cy + Math.sin(angA) * (radius - 3));
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = arrowColor;
+    ctx.fill();
+
+    ctx.font = 'bold 7px "Courier New", monospace';
+    ctx.fillStyle = arrowColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(label, cx, cy + 4);
+  }
+
+  function draw() {
+    t += 0.016;
+    ctx.clearRect(0, 0, W, H);
+
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0a1020');
+    bg.addColorStop(1, '#020408');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    if (!isOn) { requestAnimationFrame(draw); return; }
+    if (!showScreen) { requestAnimationFrame(draw); return; }
+
+    var accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+
+    ctx.strokeStyle = 'rgba(0,240,255,0.06)';
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx < W; gx += 20) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+    }
+    for (var gy = 0; gy < H; gy += 20) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+
+    updateValues();
+
+    var style = eqStyles[eqStyleIndex];
+    if (style === 'bars') drawBars(accent);
+    else if (style === 'wave') drawWave(accent);
+    else if (style === 'circle') drawCircle(accent);
+    else if (style === 'dots') drawDots(accent);
+    else if (style === 'mirror') drawMirror(accent);
+    else if (style === 'spectrum') drawSpectrum(accent);
+    else if (style === 'vu') drawVU(accent);
+
+    var curStr = fmtTime(trackCurrentTime);
+    var durStr = source === 'radio' ? 'LIVE' : fmtTime(trackDuration);
+    var timeStr = curStr + ' / ' + durStr;
+
+    ctx.font = 'bold 9px "Courier New", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+
+    var tw = ctx.measureText(timeStr).width;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(6, 6, tw + 10, 14);
+
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 6;
+    ctx.fillStyle = accent;
+    ctx.fillText(timeStr, 11, 9);
+    ctx.shadowBlur = 0;
+
+    var trackName = sourceDisplay.textContent || '';
+    if (trackName && trackName !== 'NO SOURCE' && trackName !== 'POWER OFF' && trackName !== 'HELLO') {
+      ctx.font = 'bold 8px "Courier New", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+
+      var maxW = W - 20;
+      var name = trackName;
+      while (ctx.measureText(name).width > maxW && name.length > 3) {
+        name = name.slice(0, -2);
+      }
+      if (name !== trackName) name = name.slice(0, -1) + '…';
+
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(6, H - 18, ctx.measureText(name).width + 10, 13);
+
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 5;
+      ctx.fillStyle = accent;
+      ctx.fillText(name, 11, H - 6);
+      ctx.shadowBlur = 0;
+    }
+
+    var reflGrad = ctx.createLinearGradient(0, H, 0, H - 10);
+    reflGrad.addColorStop(0, 'rgba(0,240,255,0.15)');
+    reflGrad.addColorStop(1, 'rgba(0,240,255,0)');
+    ctx.fillStyle = reflGrad;
+    ctx.fillRect(0, H - 6, W, 6);
+
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js')
+        .then(() => console.log('SW ok'))
+        .catch((e) => console.log('SW err', e));
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "CYBER DECK 2026",
+  "short_name": "CYBER DECK",
+  "start_url": "./pioneer.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05070d",
+  "theme_color": "#00f0ff",
+  "icons": []
+}
